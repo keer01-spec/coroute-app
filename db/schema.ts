@@ -38,3 +38,10 @@ export const rideRequests = pgTable("ride_requests", {
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  rideId: integer("ride_id").notNull(),
+  userId: text("user_id").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
