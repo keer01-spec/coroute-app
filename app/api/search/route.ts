@@ -65,7 +65,7 @@ export async function GET(req: Request) {
       console.log("SCORES", ride.id, scores);
       return { ride, scores };
     })
-    .filter((r) => r.scores.destination > 0)
+    .filter((r) => r.scores.destination > 0 && r.scores.time > 0 && r.ride.departUntil > new Date())
     .sort((a, b) => b.scores.total - a.scores.total);
 
   return NextResponse.json({ matchedLandmark: landmarkId, method, results });
