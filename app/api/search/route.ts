@@ -8,6 +8,14 @@ import { scoreRide } from "@/db/ranking";
 
 const CONFIDENT = 0.9;
 
+// "kolkata station" could be Howrah, Sealdah or Chitpur, so always ask the student
+function isGenericStation(text: string) {
+  const t = text.toLowerCase();
+  const generic = /(kolkata|calcutta)/.test(t) && /(station|stn|railway|junction|terminal)/.test(t);
+  const specific = /(howrah|howra|hwh|sealdah|sdah|chitpur|koaa)/.test(t);
+  return generic && !specific;
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const destination = url.searchParams.get("destination") ?? "";
@@ -34,7 +42,10 @@ export async function GET(req: Request) {
     if (!landmarkId) {
       const ai = await classifyLandmark(destination);
       console.log("MATCH AI", destination, ai);
-      if (ai.landmarkId && (ai.isAmbiguous || ai.confidence < CONFIDENT)) {
+      if (
+        ai.landmarkId &&
+        (ai.isAmbiguous || ai.confidence < CONFIDENT || isGenericStation(destination))
+      ) {
         const [lm] = await db.select().from(landmarks).where(eq(landmarks.id, ai.landmarkId));
         return NextResponse.json({
           needsConfirmation: true,
