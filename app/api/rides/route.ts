@@ -6,6 +6,7 @@ import { rides } from "@/db/schema";
 import { auth } from "@/db/auth";
 import { matchByAlias } from "@/db/matcher";
 import { classifyLandmark } from "@/db/classifier";
+
 const rideSchema = z.object({
   destination: z.string().min(2),
   pickupPoint: z.string().min(2),
@@ -26,14 +27,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });
   }
 
-    let landmarkId = await matchByAlias(parsed.data.destination);
-if (!landmarkId) {
-  const ai = await classifyLandmark(parsed.data.destination);
-  console.log("POST AI", parsed.data.destination, ai);
-  if (ai.landmarkId && !ai.isAmbiguous && ai.confidence >= 0.9) {
-    landmarkId = ai.landmarkId;
+  if (parsed.data.departUntil <= parsed.data.departFrom) {
+    return NextResponse.json(
+      { error: "End time must be after the start time" },
+      { status: 400 }
+    );
   }
-}
+
+  let landmarkId = await matchByAlias(parsed.data.destination);
+  if (!landmarkId) {
+    const ai = await classifyLandmark(parsed.data.destination);
+    console.log("POST AI", parsed.data.destination, ai);
+    if (ai.landmarkId && !ai.isAmbiguous && ai.confidence >= 0.9) {
+      landmarkId = ai.landmarkId;
+    }
+  }
+
   const [ride] = await db
     .insert(rides)
     .values({

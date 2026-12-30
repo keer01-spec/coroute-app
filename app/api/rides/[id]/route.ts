@@ -65,6 +65,14 @@ export async function PATCH(req: Request, { params }: Params) {
   if (!parsed.success) {
     return NextResponse.json({ errors: parsed.error.flatten() }, { status: 400 });
   }
+
+  if (parsed.data.departUntil <= parsed.data.departFrom) {
+    return NextResponse.json(
+      { error: "End time must be after the start time" },
+      { status: 400 }
+    );
+  }
+
   const [updated] = await db
     .update(rides)
     .set(parsed.data)
