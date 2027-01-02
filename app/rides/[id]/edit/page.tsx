@@ -84,8 +84,8 @@ function EditRideForm() {
             <input name="departUntil" type="datetime-local" required defaultValue={toLocalInput(ride.departUntil)} className={inputClass} />
           </div>
           <div>
-            <label className={labelClass}>Available Seats</label>
-            <input name="seats" type="number" min="1" max="6" required defaultValue={ride.seats} className={inputClass} />
+            <label className={labelClass}>Seats still free</label>
+            <input name="seats" type="number" min="0" max="6" required defaultValue={ride.seats} className={inputClass} />
           </div>
           <div>
             <label className={labelClass}>Total fare (in rupees)</label>

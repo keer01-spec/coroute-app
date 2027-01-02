@@ -12,7 +12,7 @@ const editSchema = z.object({
   pickupPoint: z.string().min(2),
   departFrom: z.coerce.date(),
   departUntil: z.coerce.date(),
-  seats: z.coerce.number().int().min(1).max(6),
+  seats: z.coerce.number().int().min(0).max(6),
   totalFare: z.coerce.number().int().positive(),
 });
 
