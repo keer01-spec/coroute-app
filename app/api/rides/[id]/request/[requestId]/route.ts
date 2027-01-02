@@ -66,6 +66,12 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ status: "declined" });
     }
 
+    // New: a cancelled ride cannot accept riders
+    if (ride.status !== "active") {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "Ride is cancelled" }, { status: 409 });
+    }
+
     // Approve: check capacity while holding the lock
     if (ride.seats <= 0) {
       await client.query("ROLLBACK");
