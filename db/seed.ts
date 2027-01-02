@@ -35,7 +35,7 @@ const data = [
   {
     id: "LM_KOAA",
     name: "Kolkata Railway Station (Chitpur)",
-    aliases: ["kolkata station", "chitpur", "kolkata railway station", "koaa"],
+    aliases: ["chitpur","koaa"],
   },
   {
     id: "LM_DHN",
