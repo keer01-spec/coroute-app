@@ -4,8 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { rides } from "@/db/schema";
 import { auth } from "@/db/auth";
-import { matchByAlias } from "@/db/matcher";
-import { classifyLandmark } from "@/db/classifier";
+import { resolveLandmark } from "@/db/matcher";
 
 const rideSchema = z.object({
   destination: z.string().min(2),
@@ -34,13 +33,12 @@ export async function POST(req: Request) {
     );
   }
 
-  let landmarkId = await matchByAlias(parsed.data.destination);
+  const landmarkId = await resolveLandmark(parsed.data.destination);
   if (!landmarkId) {
-    const ai = await classifyLandmark(parsed.data.destination);
-    console.log("POST AI", parsed.data.destination, ai);
-    if (ai.landmarkId && !ai.isAmbiguous && ai.confidence >= 0.9) {
-      landmarkId = ai.landmarkId;
-    }
+    return NextResponse.json(
+      { error: "Destination unclear. Try e.g. 'Howrah station'." },
+      { status: 400 }
+    );
   }
 
   const [ride] = await db

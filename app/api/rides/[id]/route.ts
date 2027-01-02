@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { rides } from "@/db/schema";
 import { auth } from "@/db/auth";
+import { resolveLandmark } from "@/db/matcher";
 
 const editSchema = z.object({
   destination: z.string().min(2),
@@ -73,9 +74,18 @@ export async function PATCH(req: Request, { params }: Params) {
     );
   }
 
+  // Work out the landmark again, in case the destination changed
+  const landmarkId = await resolveLandmark(parsed.data.destination);
+  if (!landmarkId) {
+    return NextResponse.json(
+      { error: "Destination unclear. Try e.g. 'Howrah station'." },
+      { status: 400 }
+    );
+  }
+
   const [updated] = await db
     .update(rides)
-    .set(parsed.data)
+    .set({ ...parsed.data, landmarkId })
     .where(eq(rides.id, Number(id)))
     .returning();
   return NextResponse.json(updated);

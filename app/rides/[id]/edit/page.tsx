@@ -54,7 +54,7 @@ function EditRideForm() {
       router.push("/rides");
       router.refresh();
     } else {
-      alert("Could not save changes. Check the fields.");
+      alert((await res.json()).error ?? "Check the fields.");
     }
   }
 
@@ -102,6 +102,7 @@ function EditRideForm() {
     </div>
   );
 }
+
 export default function EditRide() {
   return (
     <Suspense fallback={<p className="p-6 text-gray-700">Loading...</p>}>
