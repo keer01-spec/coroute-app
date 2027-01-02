@@ -26,28 +26,25 @@ function EditRideForm() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [ride, setRide] = useState<Ride | null>(null);
+  const [points, setPoints] = useState<{ id: number; name: string }[]>([]);
 
   useEffect(() => {
     fetch(`/api/rides/${id}`)
       .then((res) => res.json())
       .then(setRide);
+    fetch("/api/pickup-points")
+      .then((res) => res.json())
+      .then(setPoints);
   }, [id]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const body = Object.fromEntries(new FormData(e.currentTarget));
 
     const res = await fetch(`/api/rides/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        destination: data.get("destination"),
-        pickupPoint: data.get("pickupPoint"),
-        departFrom: data.get("departFrom"),
-        departUntil: data.get("departUntil"),
-        seats: data.get("seats"),
-        totalFare: data.get("totalFare"),
-      }),
+      body: JSON.stringify(body),
     });
 
     if (res.ok) {
@@ -58,7 +55,7 @@ function EditRideForm() {
     }
   }
 
-  if (!ride) {
+  if (!ride || points.length === 0) {
     return <p className="p-6 text-gray-700">Loading...</p>;
   }
 
@@ -73,7 +70,11 @@ function EditRideForm() {
           </div>
           <div>
             <label className={labelClass}>Pickup point</label>
-            <input name="pickupPoint" type="text" required defaultValue={ride.pickupPoint} className={inputClass} />
+            <select name="pickupPoint" required defaultValue={ride.pickupPoint} className={inputClass}>
+              {points.map((p) => (
+                <option key={p.id} value={p.name}>{p.name}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className={labelClass}>Departure from</label>

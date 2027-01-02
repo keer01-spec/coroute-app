@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { rides } from "@/db/schema";
 import { auth } from "@/db/auth";
 import { resolveLandmark } from "@/db/matcher";
+import { isApprovedPickup } from "@/db/pickup";
 
 const rideSchema = z.object({
   destination: z.string().min(2),
@@ -32,7 +33,9 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-
+if (!(await isApprovedPickup(parsed.data.pickupPoint))) {
+  return NextResponse.json({ error: "Pick an approved pickup point" }, { status: 400 });
+}
   const landmarkId = await resolveLandmark(parsed.data.destination);
   if (!landmarkId) {
     return NextResponse.json(
