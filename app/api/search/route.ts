@@ -2,19 +2,17 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { rides, pickupPoints, landmarks } from "@/db/schema";
-import { matchByAlias } from "@/db/matcher";
+import { matchByAlias, isGenericStation } from "@/db/matcher";
 import { classifyLandmark } from "@/db/classifier";
 import { scoreRide } from "@/db/ranking";
 
 const CONFIDENT = 0.9;
 
-// "kolkata station" could be Howrah, Sealdah or Chitpur, so always ask the student
-function isGenericStation(text: string) {
-  const t = text.toLowerCase();
-  const generic = /(kolkata|calcutta)/.test(t) && /(station|stn|railway|junction|terminal)/.test(t);
-  const specific = /(howrah|howra|hwh|sealdah|sdah|chitpur|koaa)/.test(t);
-  return generic && !specific;
-}
+const STATIONS = [
+  { id: "LM_HWH", name: "Howrah Junction" },
+  { id: "LM_SDAH", name: "Sealdah" },
+  { id: "LM_KOAA", name: "Kolkata Station (Chitpur)" },
+];
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -22,35 +20,30 @@ export async function GET(req: Request) {
   const pickupName = url.searchParams.get("pickup") ?? "";
   const from = new Date(url.searchParams.get("from") ?? "");
   const until = new Date(url.searchParams.get("until") ?? "");
-  const confirmed = url.searchParams.get("confirmed"); // landmark id the student accepted
+  const confirmed = url.searchParams.get("confirmed");
 
   if (!destination || isNaN(from.getTime()) || isNaN(until.getTime())) {
     return NextResponse.json({ error: "destination, from and until are required" }, { status: 400 });
   }
 
-  let landmarkId: string | null = null;
-  let method = "alias";
+  let landmarkId: string | null = confirmed;
+  let method = confirmed ? "confirmed" : "alias";
 
-  if (confirmed) {
-    landmarkId = confirmed;
-    method = "confirmed";
-  } else {
-    // Stage 1: exact alias
+  if (!confirmed) {
     landmarkId = await matchByAlias(destination);
 
-    // Stage 2: AI, only if the alias lookup found nothing
+    if (!landmarkId && isGenericStation(destination)) {
+      return NextResponse.json({ needsConfirmation: true, suggestions: STATIONS });
+    }
+
     if (!landmarkId) {
       const ai = await classifyLandmark(destination);
       console.log("MATCH AI", destination, ai);
-      if (
-        ai.landmarkId &&
-        (ai.isAmbiguous || ai.confidence < CONFIDENT || isGenericStation(destination))
-      ) {
+      if (ai.landmarkId && (ai.isAmbiguous || ai.confidence < CONFIDENT)) {
         const [lm] = await db.select().from(landmarks).where(eq(landmarks.id, ai.landmarkId));
         return NextResponse.json({
           needsConfirmation: true,
-          suggestion: { id: ai.landmarkId, name: lm?.name ?? ai.landmarkId },
-          confidence: ai.confidence,
+          suggestions: [{ id: ai.landmarkId, name: lm?.name ?? ai.landmarkId }],
         });
       }
       landmarkId = ai.landmarkId;

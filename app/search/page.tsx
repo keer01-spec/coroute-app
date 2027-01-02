@@ -33,7 +33,7 @@ export default function SearchPage() {
   const [points, setPoints] = useState<{ id: number; name: string }[]>([]);
   const [results, setResults] = useState<Result[] | null>(null);
   const [error, setError] = useState("");
-  const [suggestion, setSuggestion] = useState<{ id: string; name: string } | null>(null);
+  const [suggestions, setSuggestions] = useState<{ id: string; name: string }[]>([]);
   const [lastParams, setLastParams] = useState<URLSearchParams | null>(null);
 
   useEffect(() => {
@@ -44,16 +44,16 @@ export default function SearchPage() {
 
   async function runSearch(params: URLSearchParams) {
     setError("");
-    setSuggestion(null);
+    setSuggestions([]);
     const res = await fetch(`/api/search?${params}`);
     if (!res.ok) {
-      setError("Please fill all fields.");
+      setError("Search failed. Check the fields and try again.");
       return;
     }
     const json = await res.json();
     if (json.needsConfirmation) {
       setLastParams(params);
-      setSuggestion(json.suggestion);
+      setSuggestions(json.suggestions);
       setResults(null);
       return;
     }
@@ -110,27 +110,28 @@ export default function SearchPage() {
           </form>
         </div>
 
-        {suggestion && lastParams && (
+        {suggestions.length > 0 && lastParams && (
           <div className="mt-6 rounded-2xl bg-white p-5 shadow-xl">
-            <p className="font-bold text-indigo-800">
-              Did you mean {suggestion.name}?
-            </p>
-            <div className="mt-3 flex gap-3">
+            <p className="font-bold text-indigo-800">Did you mean?</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {suggestions.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => {
+                    const p = new URLSearchParams(lastParams);
+                    p.set("confirmed", s.id);
+                    runSearch(p);
+                  }}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
+                >
+                  {s.name}
+                </button>
+              ))}
               <button
-                onClick={() => {
-                  const p = new URLSearchParams(lastParams);
-                  p.set("confirmed", suggestion.id);
-                  runSearch(p);
-                }}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
-              >
-                Yes
-              </button>
-              <button
-                onClick={() => setSuggestion(null)}
+                onClick={() => setSuggestions([])}
                 className="rounded-lg bg-gray-300 px-4 py-2 text-sm font-bold text-gray-800"
               >
-                No
+                None of these
               </button>
             </div>
           </div>

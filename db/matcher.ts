@@ -7,7 +7,14 @@ export function normalize(text: string) {
   return text.toLowerCase().trim().replace(/\s+/g, " ");
 }
 
-// Stage 1: exact alias lookup. Returns a landmark id, or null if unknown.
+// "Kolkata station" could be Howrah, Sealdah or Chitpur
+export function isGenericStation(text: string) {
+  const t = text.toLowerCase();
+  const generic = /(kolkata|calcutta)/.test(t) && /(station|stn|railway|junction|terminal)/.test(t);
+  const specific = /(howrah|howra|hwh|sealdah|sdah|chitpur|koaa)/.test(t);
+  return generic && !specific;
+}
+
 export async function matchByAlias(text: string) {
   const [row] = await db
     .select()
@@ -16,10 +23,10 @@ export async function matchByAlias(text: string) {
   return row ? row.landmarkId : null;
 }
 
-// Alias first, then AI. Returns null if the destination is unclear.
 export async function resolveLandmark(text: string) {
   const alias = await matchByAlias(text);
   if (alias) return alias;
+  if (isGenericStation(text)) return null;
 
   try {
     const ai = await classifyLandmark(text);
